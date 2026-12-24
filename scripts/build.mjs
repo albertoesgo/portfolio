@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Prepara el sitio: copia el CV público, recoge datos en vivo y genera la vista clásica en ES y EN.
-//   node scripts/build.mjs
+//   node scripts/build.mjs          todo
+//   node scripts/build.mjs --datos  solo la cifra de LOOKIT
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -9,30 +10,35 @@ import { mkdtempSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { profile, experience, education, extras, skills, tech, projects, cvFile, cvPreview } from '../js/data.js';
-import { UI, pick, classicFile } from '../js/i18n.js';
+import { UI, pick, fillLive, classicFile } from '../js/i18n.js';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PROYECTOS = join(SITE, '..', '..');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Perfil del CV que se publica en la web (el resto de versiones son solo para Alberto)
 const PUBLIC_CV = 'automation';
+const URL_BASE = 'https://albertoesgo.github.io/portfolio/';
+// --datos: solo la cifra de LOOKIT y lo que depende de ella (lo lanza cada día .github/workflows/datos.yml, donde no está el CV)
+const SOLO_DATOS = process.argv.includes('--datos');
 
 // 1. Un solo CV descargable (sin teléfono), en español e inglés
-rmSync(join(SITE, 'cv'), { recursive: true, force: true });
-mkdirSync(join(SITE, 'cv'), { recursive: true });
-for (const lang of ['es', 'en']) {
-  const src = join(PROYECTOS, 'cv', 'out-web', PUBLIC_CV, `Alberto_Estrada_Gomez_CV_${lang.toUpperCase()}.pdf`);
-  if (!existsSync(src)) { console.log(`⚠ falta ${src} (ejecuta node build.mjs en ~/Proyectos/cv)`); continue; }
-  copyFileSync(src, join(SITE, cvFile(lang)));
-  // Vista previa: la página del PDF como imagen (Quick Look de macOS), para enseñar el CV antes de descargarlo
-  try {
-    const tmp = mkdtempSync(join(tmpdir(), 'cvprev-'));
-    execFileSync('qlmanage', ['-t', '-s', '1600', '-o', tmp, src], { stdio: 'ignore' });
-    copyFileSync(join(tmp, `Alberto_Estrada_Gomez_CV_${lang.toUpperCase()}.pdf.png`), join(SITE, cvPreview(lang)));
-    rmSync(tmp, { recursive: true, force: true });
-  } catch { console.log(`⚠ no he podido generar la vista previa del CV (${lang})`); }
+if (!SOLO_DATOS) {
+  rmSync(join(SITE, 'cv'), { recursive: true, force: true });
+  mkdirSync(join(SITE, 'cv'), { recursive: true });
+  for (const lang of ['es', 'en']) {
+    const src = join(PROYECTOS, 'cv', 'out-web', PUBLIC_CV, `Alberto_Estrada_Gomez_CV_${lang.toUpperCase()}.pdf`);
+    if (!existsSync(src)) { console.log(`⚠ falta ${src} (ejecuta node build.mjs en ~/Proyectos/cv)`); continue; }
+    copyFileSync(src, join(SITE, cvFile(lang)));
+    // Vista previa: la página del PDF como imagen (Quick Look de macOS), para enseñar el CV antes de descargarlo
+    try {
+      const tmp = mkdtempSync(join(tmpdir(), 'cvprev-'));
+      execFileSync('qlmanage', ['-t', '-s', '1600', '-o', tmp, src], { stdio: 'ignore' });
+      copyFileSync(join(tmp, `Alberto_Estrada_Gomez_CV_${lang.toUpperCase()}.pdf.png`), join(SITE, cvPreview(lang)));
+      rmSync(tmp, { recursive: true, force: true });
+    } catch { console.log(`⚠ no he podido generar la vista previa del CV (${lang})`); }
+  }
+  console.log(`✓ CV público (${PUBLIC_CV}) copiado`);
 }
-console.log(`✓ CV público (${PUBLIC_CV}) copiado`);
 
 // 2. Datos en vivo (con valores de respaldo si no hay red)
 const live = { built: new Date().toISOString().slice(0, 10) };
@@ -42,7 +48,8 @@ try {
   const d = await r.json();
   live.lookit = { products: d.products.length, brands: new Set(d.products.map((p) => p.brand)).size, updatedAt: d.updatedAt };
   console.log(`✓ LOOKIT: ${live.lookit.products} prendas de ${live.lookit.brands} marcas`);
-} catch {
+} catch (e) {
+  if (SOLO_DATOS) { console.log(`✖ LOOKIT no responde (${e.message}); no cambio nada`); process.exit(1); }
   // Sin respuesta: se conserva la última cifra buena (y si no hay, valores prudentes)
   let prev = null;
   try { prev = JSON.parse(readFileSync(join(SITE, 'data', 'live.json'), 'utf8')).lookit; } catch { /* primera vez */ }
@@ -52,7 +59,7 @@ try {
 writeFileSync(join(SITE, 'data', 'live.json'), JSON.stringify(live));
 
 // 2b. Enlaces: ningún proyecto debe salir «En producción» con una URL que no responde
-for (const p of projects) {
+if (!SOLO_DATOS) for (const p of projects) {
   for (const url of [p.link, p.repo].filter(Boolean)) {
     try {
       const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'Mozilla/5.0 (link check)' } });
@@ -64,20 +71,13 @@ for (const p of projects) {
   }
   if (p.live && !p.link) { console.log(`✖ «${pick(p.name, 'es')}» está marcado como en producción pero no tiene enlace.`); process.exitCode = 1; }
 }
-console.log('✓ enlaces de proyectos comprobados');
+if (!SOLO_DATOS) console.log('✓ enlaces de proyectos comprobados');
 
 // 3. Vista clásica: una página editorial por idioma (buscadores, lectores de pantalla y quien prefiera leer)
 const ICON_HOME = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 2.8 11h2.7v9h5v-6h3v6h5v-9h2.7z"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function classic(lang) {
-  const t = UI[lang], k = t.k, c = t.c, tr = (x) => pick(x, lang);
-  const grp = lang === 'es' ? '.' : ',';
-  const n = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, grp);
-  const stats = (p) => {
-    let s = tr(p.stats);
-    if (p.id === 'lookit' && live.lookit) s = s.map((x, j) => (j === 0 ? [String(live.lookit.brands), x[1]] : j === 1 ? [n(live.lookit.products), x[1]] : x));
-    return s;
-  };
+  const t = UI[lang], k = t.k, c = t.c, tr = (x) => fillLive(pick(x, lang), live.lookit, lang);
   const badge = (p) => (p.live ? ` <span class="live"><i></i>${t.live}</span>` : p.status ? ` <span class="soon">${esc(tr(p.status))}</span>` : '');
   const links = (p) => (p.link ? `<a class="btn sec" href="${p.link}" rel="noopener">${esc(p.linkText ? `${tr(p.linkText)} ↗` : t.open(p.linkLabel))}</a>` : '') + (p.repo ? `<a class="btn sec" href="${p.repo}" rel="noopener">${t.repoBtn} ↗</a>` : '');
   const updated = new Date(live.built).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -90,7 +90,7 @@ function classic(lang) {
       <p class="plain">${esc(tr(p.plain))}</p>
       <p class="tagline">${esc(tr(p.tagline))}</p>
       <figure class="shot"><img src="img/shots/${p.shots[0][0]}.webp" alt="${esc(t.shotOf(tr(p.name)))}" loading="lazy" width="1280" height="800"></figure>
-      <dl class="stats">${stats(p).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+      <dl class="stats">${tr(p.stats).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
       <ul class="checks hl">${tr(p.proves).map((x) => `<li>${CHECK}<span>${esc(x)}</span></li>`).join('')}</ul>
       <details class="more">
         <summary><span class="open">${k.more}</span><span class="close">${k.less}</span></summary>
@@ -112,8 +112,8 @@ function classic(lang) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(profile.name)} · ${esc(tr(profile.role))}</title>
 <meta name="description" content="${esc(tr(profile.headline))}">
-<link rel="alternate" hreflang="es" href="clasica.html">
-<link rel="alternate" hreflang="en" href="classic.html">
+<link rel="alternate" hreflang="es" href="${URL_BASE}clasica.html">
+<link rel="alternate" hreflang="en" href="${URL_BASE}classic.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -130,7 +130,7 @@ function classic(lang) {
     <div class="tools">
       <a class="pill" href="${classicFile(t.other)}" hreflang="${t.other}" lang="${t.other}" title="${t.langBtn}" data-lang="${t.other}">${UI[t.other].short}</a>
       <button class="ico" id="theme" type="button" aria-label="${t.toDark}" data-dark="${t.toDark}" data-light="${t.toLight}"></button>
-      <a class="desk" href="./?lang=${lang}"><span class="l">${k.viewDesktop}</span><span class="s">${ICON_HOME}</span></a>
+      <a class="desk" href="./?lang=${lang}" aria-label="${k.viewDesktop}"><span class="l">${k.viewDesktop}</span><span class="s">${ICON_HOME}</span></a>
     </div>
   </div>
 </header>

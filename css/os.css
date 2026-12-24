@@ -52,7 +52,7 @@ button:disabled { cursor: default; }
 .w-lookit { background: radial-gradient(60% 70% at 25% 20%, #f1ffb8 0%, transparent 60%), radial-gradient(60% 70% at 80% 80%, #3a3a3c 0%, transparent 65%), #a7ad8f; }
 .w-lucia  { background: radial-gradient(60% 70% at 20% 25%, #f3e6d6 0%, transparent 60%), radial-gradient(55% 65% at 85% 75%, #8c2f28 0%, transparent 65%), #d9b9a0; }
 .w-wild   { background: radial-gradient(60% 70% at 25% 15%, #f7c98b 0%, transparent 60%), radial-gradient(60% 70% at 80% 85%, #3d5a3a 0%, transparent 65%), #c98f52; }
-.w-sinapsis { background: radial-gradient(55% 60% at 30% 30%, #3b3f8f 0%, transparent 62%), radial-gradient(50% 60% at 80% 75%, #1f6f7a 0%, transparent 65%), #141a2e; }
+.w-sinapsis { background: radial-gradient(55% 60% at 30% 30%, #24508a 0%, transparent 62%), radial-gradient(50% 60% at 80% 75%, #1f5f6f 0%, transparent 65%), #10151d; }
 .w-detemp { background: radial-gradient(60% 70% at 20% 20%, #ffd39b 0%, transparent 60%), radial-gradient(55% 65% at 85% 80%, #6aa84f 0%, transparent 65%), #f2a25a; }
 
 /* Barra de menús */
@@ -433,7 +433,7 @@ button:disabled { cursor: default; }
 /* Móviles de altura normal: la captura cuadrada deja ver el nombre del proyecto sobre la barra de navegación */
 @media (max-height: 780px) { .phone .shot { aspect-ratio: 1 / 1; } }
 .phone .slide.m img, .phone .shot img { object-position: top; }
-.phone .slide.vid video { object-position: 50% 62%; }
+.phone .slide.vid video { object-position: 50% 44%; }
 .phone .phoneshot, .phone .cap { display: none; }
 .phone .pane.on { display: block; padding-bottom: 14px; }
 .phone .mtabs { margin-bottom: 12px; }
@@ -515,6 +515,9 @@ button:disabled { cursor: default; }
 .phone .dock > button.on .lbl { color: var(--label); font-weight: 600; }
 .phone .dock > button::after { display: none; }
 .phone .pager { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); padding: 3px; }
+/* El texto se desvanece antes de llegar al paginador y al Dock, en lugar de leerse por debajo; al bajar (se apartan) o llegar al final, se ve entero */
+.phone .wbody { -webkit-mask-image: linear-gradient(#000 calc(100% - 168px - env(safe-area-inset-bottom, 0px)), transparent calc(100% - 140px - env(safe-area-inset-bottom, 0px))); mask-image: linear-gradient(#000 calc(100% - 168px - env(safe-area-inset-bottom, 0px)), transparent calc(100% - 140px - env(safe-area-inset-bottom, 0px))); }
+.phone .tuck .wbody { -webkit-mask-image: none; mask-image: none; }
 .phone .pg { width: 40px; height: 36px; }
 .phone .pg svg { width: 16px; height: 16px; }
 .phone .pager .dots button { padding: 10px 4px; }

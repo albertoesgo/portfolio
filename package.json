@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "datos": "node scripts/build.mjs --datos",
     "test": "node --test",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs"
   }

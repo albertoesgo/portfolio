@@ -61,6 +61,7 @@ test('la interfaz tiene las mismas claves en español y en inglés', () => {
 test('la vista clásica generada incluye todos los proyectos', () => {
   for (const f of ['clasica.html', 'classic.html']) {
     const html = readFileSync(join(SITE, f), 'utf8');
+    assert.doesNotMatch(html, /\{(brands|products~?)\}/, `${f}: cifra de LOOKIT sin rellenar`);
     for (const p of projects) assert.ok(html.includes(`id="${p.id}"`), `${f} · ${p.id}`);
   }
 });

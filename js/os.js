@@ -1,8 +1,8 @@
 // Escritorio del portfolio: Mac en pantallas grandes, iOS en el móvil.
 // Un gesto = un proyecto (como luciagascon.es). Enlaces directos: index.html#lookit · ?lang=en
-import { profile, experience, education, extras, skills, tech, filters, projects, cvFile, cvPreview } from './data.js?v=d07b429389';
-import { UI, pick, classicFile } from './i18n.js?v=d07b429389';
-import { loadAqua, mountSimulator, mountHistory, mountHorizon } from './aqua.js?v=d07b429389';
+import { profile, experience, education, extras, skills, tech, filters, projects, cvFile, cvPreview } from './data.js?v=53c10c917c';
+import { UI, pick, fillLive, classicFile } from './i18n.js?v=53c10c917c';
+import { loadAqua, mountSimulator, mountHistory, mountHorizon } from './aqua.js?v=53c10c917c';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -19,7 +19,7 @@ const LANGS = ['es', 'en'];
 const qLang = new URLSearchParams(location.search).get('lang');
 let lang = LANGS.includes(qLang) ? qLang : LANGS.includes(store.get('ae-lang')) ? store.get('ae-lang') : /^es\b/i.test(navigator.language || 'es') ? 'es' : 'en';
 let t = UI[lang];
-const tr = (x) => pick(x, lang);
+const tr = (x) => fillLive(pick(x, lang), live.lookit, lang);
 // Números con separador de miles siempre (9.063 / 9,063)
 const fmt = (n, d = 0) => {
   const [a, b] = n.toFixed(d).split('.');
@@ -63,11 +63,6 @@ const SP = [{ id: 'inicio', name: 'Inicio', wall: 'home' }, ...projects];
 const spName = (k) => (k ? tr(SP[k].name) : t.home);
 
 let live = { lookit: null };
-// Cifras de cada proyecto: las de LOOKIT son las reales del último build (data/live.json)
-const statsFor = (p) => {
-  const s = tr(p.stats);
-  return p.id === 'lookit' && live.lookit ? s.map((x, j) => (j === 0 ? [String(live.lookit.brands), x[1]] : j === 1 ? [fmt(live.lookit.products), x[1]] : x)) : s;
-};
 // Estado público: «En producción» solo si tiene URL que responde; si no, lo que diga el proyecto (o nada)
 const badge = (p) => (p.live ? `<span class="live"><i></i>${t.live}</span>` : p.status ? `<span class="soon">${esc(tr(p.status))}</span>` : '');
 let aquaData = null;
@@ -146,10 +141,9 @@ function askHTML(k) {
 
 function homeHTML(cur) {
   const h = t.homeX;
-  const metric = (p) => (p.id === 'lookit' && live.lookit ? h.lookitM(fmt(live.lookit.products)) : tr(p.metric));
   const card = (p, k) => `<button class="fc${k < 2 ? ' big' : ''}" data-go="${k + 1}" style="--tint:${p.tint}">
       <img src="${shot(p.shots[0][0])}" alt="" loading="lazy" decoding="async" draggable="false">
-      <span class="fcx">${appIcon(p)}<span><b>${esc(tr(p.cardName || p.name))}</b><small>${esc(metric(p))}</small></span>${p.live ? `<i class="dot" title="${t.live}"></i>` : ''}</span>
+      <span class="fcx">${appIcon(p)}<span><b>${esc(tr(p.cardName || p.name))}</b><small>${esc(tr(p.metric))}</small></span>${p.live ? `<i class="dot" title="${t.live}"></i>` : ''}</span>
     </button>`;
   return `
   <section class="space${cur ? ' cur' : ''}" data-i="0" aria-label="${t.home}"><div class="home">
@@ -176,7 +170,7 @@ const linkBtns = (p, primary = false) =>
   (p.repo ? `<a class="btn sec" href="${p.repo}" target="_blank" rel="noopener">${t.repoBtn} ↗</a>` : '');
 
 function projectHTML(p, k, cur) {
-  const stats = statsFor(p);
+  const stats = tr(p.stats);
   const slides = `<div class="shot">
       ${p.shots.map(([n, fx]) => `<div class="slide ${fx}">${visual(n, fx, t.shotOf(tr(p.name)))}</div>`).join('')}
       ${p.phone ? `<div class="slide m phone-only${p.phoneVid ? ' vid' : ''}">${visual(p.phone, p.phoneVid ? 'vid' : '', t.onPhone(tr(p.name)))}</div>` : ''}
@@ -254,8 +248,9 @@ function applyMode() {
   $('#hint').innerHTML = mode === 'mac' ? esc(t.hintMac) : `${esc(t.hintPhone)} <span class="arr">${ICON.right}</span>`;
 }
 const scale = () => (mode === 'mac' ? +getComputedStyle(document.documentElement).getPropertyValue('--s') || 1 : 1);
-mq.addEventListener('change', () => { applyMode(); go(i, true); });
-addEventListener('resize', () => { if (mode === 'mac') { applyMode(); fitHero(); } });
+// Al abrir en el móvil el tamaño puede cambiar antes de montar la página: mount() ya aplica el modo
+mq.addEventListener('change', () => { if (!track) return; applyMode(); go(i, true); });
+addEventListener('resize', () => { if (track && mode === 'mac') { applyMode(); fitHero(); } });
 
 /* ── Navegación ── */
 function go(n, instant, reveal) {
@@ -544,7 +539,7 @@ function caseHTML(p) {
   return `<div class="case-hero">${appIcon(p)}<div><div class="kind">${esc(tr(p.kind))}${badge(p)}</div><h2>${esc(tr(p.name))}</h2></div></div>
     <p class="lead big">${esc(tr(p.plain))}</p>
     <p class="lead">${esc(tr(p.tagline))}</p>
-    <div class="stats">${statsFor(p).map(([a, b]) => `<div class="stat"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
+    <div class="stats">${tr(p.stats).map(([a, b]) => `<div class="stat"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
     <figure class="case-shot" style="--tint:${p.tint}"><img src="${shot(p.shots[0][0])}" alt="${esc(t.shotOf(tr(p.name)))}" loading="lazy"></figure>
     <div class="myrole"><b>${h.role}</b><span>${esc(tr(c.role))}</span></div>
     <h3>${h.problem}</h3><p>${esc(tr(c.problem))}</p>
@@ -660,10 +655,15 @@ function pickResult(r) {
 function openSpot() { closeAll(false); modal(true); $('#sp').classList.add('open'); const q = $('#spq'); q.value = ''; search(''); setTimeout(() => q.focus({ preventScroll: true }), 30); }
 
 /* ── Notificación ── */
+// Fecha real del dato («hoy», «ayer», «hace 3 días»), no un «ahora» fijo
+const daysAgo = (iso) => {
+  const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+  return new Intl.RelativeTimeFormat(t.locale, { numeric: 'auto' }).format(Math.min(0, day(new Date(iso)) - day(new Date())), 'day');
+};
 let toastT;
-function notify({ icon, app: appName, title, body, goTo }) {
+function notify({ icon, app: appName, title, body, when, goTo }) {
   const el = $('#toast');
-  el.innerHTML = `${icon}<div><div class="t1"><span>${esc(appName)}</span><span>${t.nowT}</span></div><b>${esc(title)}</b><p>${esc(body)}</p></div>`;
+  el.innerHTML = `${icon}<div><div class="t1"><span>${esc(appName)}</span><span>${esc(when)}</span></div><b>${esc(title)}</b><p>${esc(body)}</p></div>`;
   el.dataset.go = goTo ?? '';
   el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 6500);
 }
@@ -776,7 +776,7 @@ setTimeout(hideHint, 7000);
 setTimeout(() => { pagerHinted = true; $('#pager')?.classList.remove('first'); }, 6000);
 data.then(() => {
   // No sale en la imagen para compartir (?og). En el móvil llega un poco después, cuando ya se ha leído el nombre.
-  if (live.lookit && !location.search.includes('og')) setTimeout(() => i === 0 && !anyOpen() && notify({ icon: appIcon(projects[1]), app: t.toastApp, title: t.toastTitle, body: t.toastBody(fmt(live.lookit.products), live.lookit.brands), goTo: 2 }), mode === 'phone' ? 3200 : 2600);
+  if (live.lookit && !location.search.includes('og')) setTimeout(() => i === 0 && !anyOpen() && notify({ icon: appIcon(projects[1]), app: t.toastApp, title: t.toastTitle, body: t.toastBody(fmt(live.lookit.products), live.lookit.brands), when: daysAgo(live.lookit.updatedAt), goTo: 2 }), mode === 'phone' ? 3200 : 2600);
 });
 // El escritorio se asoma al siguiente para que se descubra el gesto
 setTimeout(() => {

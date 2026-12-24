@@ -10,7 +10,6 @@ export const UI = {
     spEmpty: (q) => `Nada con «${q}». Prueba con una tecnología (PyTorch, three.js, Supabase) o un tema (sequía, moda, 3D).`,
     hintMac: 'Desliza con dos dedos, usa la rueda o ← → para pasar de proyecto', hintPhone: 'Desliza para ver mis proyectos',
     homeX: {
-      lookitM: (n) => `${n} prendas en directo`,
       askH: '¿Qué quieres saber?',
       ask: {
         live: ['¿Qué tienes en producción?', (n, total) => `${n} de mis ${total} proyectos están publicados y con usuarios reales:`],
@@ -39,7 +38,7 @@ export const UI = {
       contact: ['Contacto', 'Correo y LinkedIn', 'contacto email correo linkedin escribir'],
       classic: ['Vista clásica', 'Todo el contenido en una página', 'vista clasica texto accesible pagina'],
     },
-    toastApp: 'LOOKIT', toastTitle: 'Catálogo actualizado', toastBody: (n, b) => `${n} prendas de ${b} marcas españolas. Toca para verlo.`, nowT: 'ahora',
+    toastApp: 'LOOKIT', toastTitle: 'Catálogo actualizado', toastBody: (n, b) => `${n} prendas de ${b} marcas españolas. Toca para verlo.`,
     // Vista clásica
     k: { index: 'Proyectos destacados', more: 'Ver caso de estudio completo', less: 'Ocultar detalle', viewDesktop: 'Ver como escritorio', updated: 'Actualizado el', now: 'Ahora', based: 'Ubicación', languages: 'Idiomas', backTop: 'Volver arriba', contactLead: '¿Tienes un proyecto o una vacante? Escríbeme.' },
   },
@@ -53,7 +52,6 @@ export const UI = {
     spEmpty: (q) => `Nothing for "${q}". Try a technology (PyTorch, three.js, Supabase) or a topic (drought, fashion, 3D).`,
     hintMac: 'Swipe with two fingers, scroll or use ← → to change project', hintPhone: 'Swipe to see my projects',
     homeX: {
-      lookitM: (n) => `${n} items, live`,
       askH: 'What would you like to know?',
       ask: {
         live: ['What’s in production?', (n, total) => `${n} of my ${total} projects are live, with real users:`],
@@ -80,11 +78,21 @@ export const UI = {
       contact: ['Contact', 'Email and LinkedIn', 'contact email linkedin write'],
       classic: ['Classic view', 'All the content on one page', 'classic view text accessible page'],
     },
-    toastApp: 'LOOKIT', toastTitle: 'Catalogue updated', toastBody: (n, b) => `${n} items from ${b} Spanish brands. Tap to see it.`, nowT: 'now',
+    toastApp: 'LOOKIT', toastTitle: 'Catalogue updated', toastBody: (n, b) => `${n} items from ${b} Spanish brands. Tap to see it.`,
     k: { index: 'Selected projects', more: 'Read the full case study', less: 'Hide details', viewDesktop: 'View as a desktop', updated: 'Updated on', now: 'Now', based: 'Based in', languages: 'Languages', backTop: 'Back to top', contactLead: 'Got a project or a role? Drop me a line.' },
   },
 };
 
 // Texto en el idioma pedido: { es, en } → cadena; el resto se devuelve tal cual.
 export const pick = (x, lang) => (x && typeof x === 'object' && !Array.isArray(x) && 'es' in x ? x[lang] : x);
+// Cifras del catálogo de LOOKIT dentro de los textos: {brands}, {products} (exacta) y {products~} (redondeada a centenas).
+// Salen de data/live.json; si aún no ha cargado o falta, se usa la última cifra comprobada a mano.
+const LOOKIT = { products: 10003, brands: 26 };
+export function fillLive(x, lookit, lang) {
+  if (Array.isArray(x)) return x.map((y) => fillLive(y, lookit, lang));
+  if (typeof x !== 'string' || !x.includes('{')) return x;
+  const d = lookit || LOOKIT;
+  const n = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'es' ? '.' : ',');
+  return x.replaceAll('{brands}', d.brands).replaceAll('{products}', n(d.products)).replaceAll('{products~}', n(Math.round(d.products / 100) * 100));
+}
 export const classicFile = (lang) => (lang === 'en' ? 'classic.html' : 'clasica.html');

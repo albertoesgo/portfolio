@@ -1,0 +1,32 @@
+# Refresca cada día la cifra de LOOKIT (data/live.json, vista clásica y versión de recursos).
+name: Datos de LOOKIT
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: datos
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run datos
+      - run: npm test
+      - name: Publicar si hay cambios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am 'Datos: catálogo de LOOKIT al día'
+          git push
+          # Un push hecho con el token de Actions no publica Pages por sí solo
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

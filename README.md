@@ -13,7 +13,7 @@ Debajo hay una vista clásica, de una sola página, para buscadores, lectores de
 
 - **Sin framework ni dependencias.** HTML, CSS y JavaScript con módulos nativos. Carga rápida y nada que actualizar.
 - **Una sola fuente de contenido.** Proyectos, casos de estudio y experiencia viven en `js/data.js`, en español e inglés. De ahí salen el escritorio y la vista clásica.
-- **Cifras reales.** Las de LOOKIT se leen de su API en cada build; el build falla si el enlace de un proyecto deja de responder, así que nada sale «En producción» sin estarlo.
+- **Cifras reales.** Las de LOOKIT salen de su API en cada build y se refrescan solas cada día (`.github/workflows/datos.yml`); el build falla si el enlace de un proyecto deja de responder, así que nada sale «En producción» sin estarlo.
 - **Datos de verdad en el TFG.** Los gráficos del simulador usan las trayectorias que generó el propio modelo (GCN-LSTM), no datos de ejemplo.
 - **Accesible.** Navegación con teclado, foco visible, `prefers-reduced-motion`, contraste AA y la vista clásica como alternativa sin JavaScript.
 
@@ -49,12 +49,13 @@ Requiere Node 18 o posterior; no hay que instalar nada.
 
 ```bash
 npm run dev      # compila y sirve en http://localhost:4321
+npm run datos    # solo la cifra de LOOKIT y la vista clásica (lo que lanza la tarea diaria)
 npm test         # contenido completo en ES y EN, capturas, vídeos, enlaces y estados
 ```
 
 `npm run build` copia el CV público, actualiza `data/live.json`, comprueba los enlaces, genera la vista clásica y versiona CSS y JS con un hash del contenido. El CV se genera aparte, en un repositorio privado; aquí solo se publica la versión sin teléfono.
 
-Se publica con GitHub Pages desde `main`. La imagen para compartir (`og.jpg`, 1200 × 630) es una captura de `index.html?og`. Las capturas de Sinapsis son de su modo demostración, nunca con datos reales.
+Se publica con GitHub Pages desde `main`. La tarea diaria hace commits ahí: antes de subir cambios, `git pull --rebase`. La imagen para compartir (`og.jpg`, 1200 × 630) es una captura de `index.html?og`. Las capturas de Sinapsis son de su modo demostración, nunca con datos reales.
 
 ---
 
