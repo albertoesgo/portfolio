@@ -1,8 +1,8 @@
 // Escritorio del portfolio: Mac en pantallas grandes, iOS en el móvil.
 // Un gesto = un proyecto (como luciagascon.es). Enlaces directos: index.html#lookit · ?lang=en
-import { profile, experience, education, extras, skills, tech, filters, projects, cvFile, cvPreview } from './data.js?v=da5e3b560d';
-import { UI, pick, fillLive, classicFile } from './i18n.js?v=da5e3b560d';
-import { loadAqua, mountSimulator, mountHistory, mountHorizon } from './aqua.js?v=da5e3b560d';
+import { profile, experience, education, extras, skills, tech, filters, projects, cvFile, cvPreview } from './data.js?v=d322a70636';
+import { UI, pick, fillLive, classicFile } from './i18n.js?v=d322a70636';
+import { loadAqua, mountSimulator, mountHistory, mountHorizon } from './aqua.js?v=d322a70636';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
